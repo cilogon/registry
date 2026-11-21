@@ -637,6 +637,14 @@
             'action'        => 'index'
           ]
         ];
+
+        // Add items contributed by plugins. A core item keeps its place if a
+        // plugin item has the same label.
+        foreach($vv_plugin_menu_items['platform'] ?? [] as $item) {
+          $platformMenuItems += [$item['label'] => $item];
+        }
+
+        ksort($platformMenuItems);
         ?>
         <ul id="config-panel-platform-menu" class="menu-panel-links">
           <li>
@@ -646,13 +654,21 @@
               <?php foreach($platformMenuItems as $label => $cfg): ?>
                 <li>
                   <?php
-                    $linkContent =  '<em class="material-symbols" aria-hidden="true">' . $cfg['icon'] . '</em>'
+                    $iconClass = !empty($cfg['iconClass']) ? $cfg['iconClass'] : 'material-symbols';
+                    $linkContent =  '<em class="' . $iconClass . '" aria-hidden="true">' . $cfg['icon'] . '</em>'
                       . '<span class="menu-panel-link-text">' . $label . '</span>';
+                    $linkUrl = [
+                      'plugin'     => $cfg['plugin'] ?? null,
+                      'controller' => $cfg['controller'],
+                      'action'     => $cfg['action']
+                    ];
+                    if(!empty($cfg['plugin'])) {
+                      // Plugin controllers are CO scoped
+                      $linkUrl['?']['co_id'] = $vv_cur_co->id;
+                    }
                     print $this->Html->link(
                       $linkContent,
-                      ['plugin'     => null,
-                       'controller' => $cfg['controller'],
-                       'action'     => $cfg['action']],
+                      $linkUrl,
                       ['escape' => false]
                     );
                   ?>

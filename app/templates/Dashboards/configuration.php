@@ -48,11 +48,18 @@
             $iconClass = !empty($cfg['iconClass']) ? $cfg['iconClass'] : 'material-symbols';
             $linkContent =  '<em class="' . $iconClass . '" aria-hidden="true">' . $cfg['icon'] . '</em>'
               . '<span class="menu-title">' . $label . '</span>';
+            $linkUrl = [
+              'plugin'     => $cfg['plugin'] ?? null,
+              'controller' => $cfg['controller'],
+              'action'     => $cfg['action']
+            ];
+            if(!empty($cfg['plugin'])) {
+              // Plugin controllers are CO scoped
+              $linkUrl['?']['co_id'] = $vv_cur_co->id;
+            }
             print $this->Html->link(
               $linkContent,
-              ['plugin'     => null,
-               'controller' => $cfg['controller'],
-               'action'     => $cfg['action']],
+              $linkUrl,
               ['escape' => false]
             ); 
           ?>
@@ -121,7 +128,7 @@
             . '<span class="menu-title">' . $label . '</span>';
           print $this->Html->link(
             $linkContent,
-            ['plugin'     => null,
+            ['plugin'     => $cfg['plugin'] ?? null,
              'controller' => $cfg['controller'],
              'action'     => $cfg['action'],
              '?'          => ['co_id' => $vv_cur_co->id]],

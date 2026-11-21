@@ -1,0 +1,41 @@
+# Throwaway stack for the plugin menu hook test. The registry image is a
+# Registry 5 base image built from this repository (for example the workbench
+# image of the Oa4mpClient plugin); this checkout's app/src, app/templates and
+# app/tests are mounted over it. Internal network only.
+services:
+  database:
+    image: postgres@sha256:2fdfb9b432d4a73bd3eea3d989752c1e669b68d502347e0bfd2cc6d709f3d6b4
+    environment:
+      POSTGRES_DB: registry_test
+      POSTGRES_USER: registry_test
+      POSTGRES_PASSWORD: registry_test
+    networks: [tests]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U registry_test -d registry_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  registry:
+    image: ${MENUHOOK_IMAGE:-comanage-registry-base:wb-67f56edcc52d-1}
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      COMANAGE_REGISTRY_DATABASE_HOST: database
+      COMANAGE_REGISTRY_DATABASE: registry_test
+      COMANAGE_REGISTRY_DATABASE_USER: registry_test
+      COMANAGE_REGISTRY_DATABASE_USER_PASSWORD: registry_test
+    networks: [tests]
+    volumes:
+      - ${WT}/app/src:/srv/comanage-registry/app/src:ro
+      - ${WT}/app/templates:/srv/comanage-registry/app/templates:ro
+      - ${WT}/app/tests:/srv/comanage-registry/app/tests:ro
+      - ${WT}/app:/patched:ro
+      - ${WT}/app/tests/test_app/plugins/MenuHookFixture:/srv/comanage-registry/local/plugins/MenuHookFixture:ro
+    entrypoint: ["sleep", "infinity"]
+    init: true
+
+networks:
+  tests:
+    internal: true
