@@ -88,6 +88,12 @@ msgstr "Default Affiliation Type"
 msgid "field.OrcidSources.email_address_type_id"
 msgstr "Email Address Type"
 
+msgid "field.OrcidSources.sync_ei_role"
+msgstr "Sync External Identity Role"
+
+msgid "field.OrcidSources.sync_ei_role.desc"
+msgstr "If enabled, ORCID Source will create and update an External Identity Role based on attributes found in the inbound record"
+
 msgid "information.OrcidSources.linked"
 msgstr "Obtained ORCID {0} via authenticated OAuth flow"
 

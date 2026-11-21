@@ -267,25 +267,27 @@ class EnvSourcesTable extends Table {
     // We don't currently have a field to record DoB, so we need to null it
     $eidata['date_of_birth'] = null;
 
-    // Single value fields that map to the External Identity Role
-    $role = [
-      // We only support one role per record
-      'role_key' => '1',
-      'affiliation' => $this->DefaultAffiliationTypes->getTypeLabel($EnvSource->default_affiliation_type_id)
-    ];
+    if($EnvSource->sync_ei_role) {
+      // Single value fields that map to the External Identity Role
+      $role = [
+        // We only support one role per record
+        'role_key' => '1',
+        'affiliation' => $this->DefaultAffiliationTypes->getTypeLabel($EnvSource->default_affiliation_type_id)
+      ];
 
-    foreach([
-      'env_affiliation' => 'affiliation',
-      'env_department' => 'department',
-      'env_organization' => 'organization',
-      'env_title' => 'title'
-    ] as $v => $f) {
-      if(!empty($result[$v])) {
-        $role[$f] = $result[$v];
+      foreach([
+        'env_affiliation' => 'affiliation',
+        'env_department' => 'department',
+        'env_organization' => 'organization',
+        'env_title' => 'title'
+      ] as $v => $f) {
+        if(!empty($result[$v])) {
+          $role[$f] = $result[$v];
+        }
       }
-    }
 
-    $eidata['external_identity_roles'][] = $role;
+      $eidata['external_identity_roles'][] = $role;
+    }
 
     // XXX Name should probably honor CO Settings?
     $name = [
@@ -495,6 +497,11 @@ class EnvSourcesTable extends Table {
       'content' => ['rule' => 'boolean']
     ]);
     $validator->allowEmptyString('sync_on_login');
+
+    $validator->add('sync_person_role', [
+      'content' => ['rule' => 'boolean']
+    ]);
+    $validator->allowEmptyString('sync_person_role');
 
     // These are all required even if the deployer doesn't intend to populate the
     // corresponding Env fields

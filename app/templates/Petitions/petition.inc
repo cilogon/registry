@@ -180,18 +180,18 @@ $statusCssClass = 'petition-status-title petition-status-title-' . Inflector::da
       </div>
     </div>
     <div class="field-info">
-      <?php if(!empty($petitionObj->cou->name)): ?>
-      <?=
-        $this->Html->link(
-          $petitionObj->cou->name,
-          [
-            'controller' => 'cous',
-            'action' => 'edit',
-            $petitionObj->cou->id
-          ]
-        )
+      <?php
+        if(!empty($petitionObj->cou)) {
+          $this->Html->link(
+            $petitionObj->cou->name,
+            [
+              'controller' => 'cous',
+              'action' => 'edit',
+              $petitionObj->cou->id
+            ]
+          );
+        }
       ?>
-      <?php endif; ?>
     </div>
   </div>
 </li>

@@ -118,6 +118,7 @@ $fields = [
     'afterField' => $afterField
   ],
   'sync_on_login',
+  'sync_ei_role',
   'address_type_id',
   'default_affiliation_type_id',
   'email_address_type_id',

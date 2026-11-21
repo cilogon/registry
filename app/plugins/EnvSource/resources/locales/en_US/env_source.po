@@ -166,6 +166,12 @@ msgstr "Sync on Login"
 msgid "field.EnvSources.sync_on_login.desc"
 msgstr "Refresh Env Source attributes when the Identifier associated with the External Identity is used to authenticate to the platform"
 
+msgid "field.EnvSources.sync_ei_role"
+msgstr "Sync External Identity Role"
+
+msgid "field.EnvSources.sync_ei_role.desc"
+msgstr "If enabled, Env Source will create and update an External Identity Role based on attributes found in the inbound record"
+
 msgid "field.EnvSources.name_type_id"
 msgstr "Name Type"
 

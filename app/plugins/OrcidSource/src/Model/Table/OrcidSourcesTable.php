@@ -295,14 +295,16 @@ class OrcidSourcesTable extends Table {
         // We don't currently have a field to record DoB, so we need to null it
         $eidata['date_of_birth'] = null;
 
-        // Single value fields that map to the External Identity Role
-        $role = [
-            // We only support one role per record
-            'role_key' => '1',
-            'affiliation' => $this->DefaultAffiliationTypes->getTypeLabel($OrcidSource->default_affiliation_type_id)
-        ];
+        if($OrcidSource->sync_person_role) {
+            // Single value fields that map to the External Identity Role
+            $role = [
+                // We only support one role per record
+                'role_key' => '1',
+                'affiliation' => $this->DefaultAffiliationTypes->getTypeLabel($OrcidSource->default_affiliation_type_id)
+            ];
 
-        $eidata['external_identity_roles'][] = $role;
+            $eidata['external_identity_roles'][] = $role;
+        }
 
         $name = [
             'type' => $this->NameTypes->getTypeLabel($OrcidSource->name_type_id),
@@ -623,6 +625,11 @@ class OrcidSourcesTable extends Table {
             'content' => ['rule' => ['inList', OrcidSourceApiEnum::getConstValues()]]
         ]);
         $validator->allowEmptyString('api_type');
+        
+        $validator->add('sync_ei_role', [
+            'content' => ['rule' => 'boolean']
+        ]);
+        $validator->allowEmptyString('sync_ei_role');
 
         $validator->add('scope_inherit', [
             'content' => ['rule' => 'boolean']

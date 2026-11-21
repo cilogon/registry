@@ -28,6 +28,7 @@
           "scope_inherit": { "type":  "boolean" },
           "api_tier": { "type":  "string", "size": "3" },
           "api_type": { "type":  "string", "size": "3" },
+          "sync_ei_role": { "type": "boolean"},
           "default_affiliation_type_id": { "type": "integer", "foreignkey": { "table": "types", "column": "id" } },
           "address_type_id": { "type": "integer", "foreignkey": { "table": "types", "column": "id" } },
           "email_address_type_id": { "type": "integer", "foreignkey": { "table": "types", "column": "id" } },

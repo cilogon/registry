@@ -62,6 +62,7 @@ $fields = [
   'SUBTITLE' => [
     'subtitle' =>  __d('orcid_source', 'information.OrcidSources.default.types')
   ],
+  'sync_ei_role',
   'address_type_id',
   'default_affiliation_type_id',
   'email_address_type_id',
