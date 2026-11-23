@@ -244,7 +244,8 @@ class GroupsTable extends Table {
           'view' =>       ['platformAdmin', 'coAdmin']
         ],
         // Actions that are permitted on readonly entities (besides view)
-        'readOnly' =>    ['reconcile'],
+        // Automatic groups can be (re)provisioned manually
+        'readOnly' =>    ['provision', 'reconcile'],
         // Actions that operate over a table (ie: do not require an $id)
         'table' => [
           'add' =>      ['platformAdmin', 'coAdmin'],
