@@ -498,10 +498,10 @@ class EnvSourcesTable extends Table {
     ]);
     $validator->allowEmptyString('sync_on_login');
 
-    $validator->add('sync_person_role', [
+    $validator->add('sync_ei_role', [
       'content' => ['rule' => 'boolean']
     ]);
-    $validator->allowEmptyString('sync_person_role');
+    $validator->allowEmptyString('sync_ei_role');
 
     // These are all required even if the deployer doesn't intend to populate the
     // corresponding Env fields

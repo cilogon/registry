@@ -182,7 +182,7 @@ $statusCssClass = 'petition-status-title petition-status-title-' . Inflector::da
     <div class="field-info">
       <?php
         if(!empty($petitionObj->cou)) {
-          $this->Html->link(
+          print $this->Html->link(
             $petitionObj->cou->name,
             [
               'controller' => 'cous',

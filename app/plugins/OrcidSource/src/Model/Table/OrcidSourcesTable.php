@@ -295,7 +295,7 @@ class OrcidSourcesTable extends Table {
         // We don't currently have a field to record DoB, so we need to null it
         $eidata['date_of_birth'] = null;
 
-        if($OrcidSource->sync_person_role) {
+        if($OrcidSource->sync_ei_role) {
             // Single value fields that map to the External Identity Role
             $role = [
                 // We only support one role per record
