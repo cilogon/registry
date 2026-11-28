@@ -2,6 +2,71 @@
 
 All notable changes of the PHPUnit 13.4 release series are documented in this file using the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## [13.4.8] - 2026-11-19
+
+### Fixed
+
+* The baseline generated using `--generate-baseline` contains an issue once for each time it was triggered, for instance once for each data set of a test that uses a data provider, instead of once
+* A baseline is not applied to the issues that are triggered in a file that is not located in the directory of the baseline, or in a directory below it, for instance when the baseline is located in `build/baseline.xml` and the file in `src`
+* When `--log-junit php://stdout` is used, or `php://stdout` is configured for the JUnit XML logfile in the XML configuration file, and the test runner prints its regular output, the test runner ends with `An error occurred inside PHPUnit` after the JUnit XML was printed: the test results are not printed, code coverage reports and the baseline are not written, and the shell exit code is `255`
+* When `--log-junit php://stdout` is used together with `--stderr`, the JUnit XML is printed to the standard error stream
+* When no test is run, `--compact` only prints `No tests executed!` and not why, for instance the PHPUnit error for the invalid data provider of the only test, or the test runner warning for a test class without tests
+
+## [13.4.7] - 2026-11-13
+
+### Fixed
+
+* When an order is configured on the command line, for instance using `--order-by random`, `defects` configured using the `executionOrder` attribute in the XML configuration file is still applied, and vice versa
+* Using `default` together with an order for `--order-by` or the `executionOrder` XML configuration attribute, for instance `default,random`, triggers a deprecation for using more than one order, although `default` resets the order instead of selecting one
+* `--fail-on-skipped` does not make the test runner exit with a shell exit code that indicates failure when a test class is skipped, for instance because its before-first-test method calls `markTestSkipped()`, although its tests are counted as skipped
+* `--stop-on-skipped` does not stop the test run when a test class is skipped, for instance because its before-first-test method calls `markTestSkipped()`
+* When coverage contribution is required, a test is considered risky because it does not contribute to code coverage although it executed covered code, when the code coverage driver collects hit counts and each covered line that the test executed was executed more than once
+* When PHPUnit is installed using Composer, code units in the `PHPUnit\` or `SebastianBergmann\` namespace that do not belong to PHPUnit or one of its dependencies are preloaded on startup, which leads to a fatal error when such a code unit depends on code that is not available
+* Code from `sebastian/file-filter` and `sebastian/git-state` is not treated like code from PHPUnit's other dependencies, for instance stack frames from it are not filtered from stack traces
+* Code from `nikic/php-parser` and parts of the code from `phar-io/manifest` are not treated like code from PHPUnit's other dependencies, for instance stack frames from it are not filtered from stack traces
+
+## [13.4.6] - 2026-11-02
+
+### Changed
+
+* Issues whose message refers to an anonymous class could not be ignored using a baseline on PHP 8.6 (as of PHP 8.6, such messages contain the full name of the anonymous class: a NUL byte followed by the file, line, and a counter)
+* Make PHAR build reproducible across filesystems (files are now added to the PHAR sorted by their path instead of in the order in which the filesystem lists them)
+
+### Fixed
+
+* When `method()` is called for a method of a test double that cannot be configured, for instance because it does not exist, every subsequent invocation of a method of that test double fails with `Method name is not configured`
+* When a hook method of a test, for instance `setUp()`, marks the test as incomplete, the hook method is reported as failed
+* When an "after test" method, for instance `tearDown()`, marks a successful test as incomplete or skips it, the test is reported as failed
+* When a before-first-test method, for instance `setUpBeforeClass()`, calls `markTestIncomplete()`, each test of the test class is reported as failed instead of the test class being skipped as it is when `markTestSkipped()` is called
+* When an after-last-test method, for instance `tearDownAfterClass()`, calls `markTestIncomplete()` or `markTestSkipped()` after the tests of the test class have been run, this is reported as a failure, also for each test of the test class that is run in process isolation
+* A failed PHP assertion, made using `assert()`, in a hook method is reported as an error of that method instead of as a failure, and it is counted as an error instead of as a failure when that method is a before-first-test method or an after-last-test method
+* When an assertion fails in an "after test" method, for instance `tearDown()`, of a test that already failed, errored, or was marked as incomplete, a failure is reported in addition to the outcome of the test, so the test is counted more than once and `onNotSuccessfulTest()` is called with the failure from the "after test" method instead of the test's own
+* When a test fails because of an exception of a registered failure type, an error or a failure in an "after test" method, for instance `tearDown()`, is reported in addition to the test's failure, so the test is counted more than once
+* A test that fails because of an exception of a registered failure type is considered risky when it does not perform assertions or, when `requireCoverageMetadata="true"` is configured, when it does not define a code coverage target, unlike a test that fails because an assertion failed
+* The TestDox output does not show the failure of a before-first-test method or an after-last-test method, for instance an assertion failure in `setUpBeforeClass()`
+* Control characters and ANSI escape sequences in user-supplied strings are not made visible in the output of `--debug` and in the logfiles written by `--log-events-text` and `--log-events-verbose-text`
+* Groups configured for a test directory or test file using the `groups` attribute of `<directory>` or `<file>` in the XML configuration file are not assigned to PHPT tests, so `--group` and `--exclude-group` do not select them and `--list-groups` and `--list-tests-xml` report them as being in the `default` group or not at all
+
+### Removed
+
+* The library PHAR (`phpunit-library-X.Y.Z.phar`) is no longer built, it could not be loaded since PHPUnit 9.5.8
+
+## [13.4.5] - 2026-10-27
+
+### Fixed
+
+* The static analysis cache directory that is automatically created in the operating system's path used for temporary files when no cache directory is configured is not used when the POSIX extension is not loaded
+
+## [13.4.4] - 2026-10-27
+
+### Fixed
+
+* The TeamCity logger writes `testSuiteFinished` twice for a test class when one of its before-first-test methods errors or fails
+* The TestDox output shows a less important outcome of a test that has more than one outcome, for instance the failure in `tearDown()` of a test that errored
+* When the test run is interrupted by a signal while a test is run in process isolation, the result of the test is discarded and the test is counted as passed, and the TestDox output cannot be printed
+* When no static analysis cache directory is configured, the cache directory that is automatically created in the operating system's path used for temporary files is also used when it was created by another user or can be written to by other users
+* The directory in the operating system's path used for temporary files in which the temporary files for collecting code coverage for a PHPT test are created has a fixed name, and is also used when it was created by another user, who can then replace the code of the PHPT test before it is executed
+
 ## [13.4.3] - 2026-10-16
 
 ### Fixed
@@ -86,6 +151,11 @@ All notable changes of the PHPUnit 13.4 release series are documented in this fi
 * A test that is run in process isolation aborts the test run when its result cannot be unserialized, for instance because it returns an object that holds a test double
 * A test that uses `#[DataProviderClosure]` errors when it is run in process isolation
 
+[13.4.8]: https://github.com/sebastianbergmann/phpunit/compare/13.4.7...13.4.8
+[13.4.7]: https://github.com/sebastianbergmann/phpunit/compare/13.4.6...13.4.7
+[13.4.6]: https://github.com/sebastianbergmann/phpunit/compare/13.4.5...13.4.6
+[13.4.5]: https://github.com/sebastianbergmann/phpunit/compare/13.4.4...13.4.5
+[13.4.4]: https://github.com/sebastianbergmann/phpunit/compare/13.4.3...13.4.4
 [13.4.3]: https://github.com/sebastianbergmann/phpunit/compare/13.4.2...13.4.3
 [13.4.2]: https://github.com/sebastianbergmann/phpunit/compare/13.4.1...13.4.2
 [13.4.1]: https://github.com/sebastianbergmann/phpunit/compare/13.4.0...13.4.1

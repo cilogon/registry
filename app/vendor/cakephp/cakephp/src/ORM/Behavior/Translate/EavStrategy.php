@@ -530,10 +530,10 @@ class EavStrategy implements TranslateStrategyInterface
     {
         $association = $this->table->getAssociation($this->translationTable->getAlias());
 
-        $query = $association->find()
+        $query = $association->getTarget()->unhydratedFind()
             ->select(['id', 'num' => 0])
-            ->where(current($ruleSet))
-            ->disableHydration();
+            ->where($association->getConditions())
+            ->where(current($ruleSet));
 
         unset($ruleSet[0]);
         foreach ($ruleSet as $i => $conditions) {

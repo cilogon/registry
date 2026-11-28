@@ -6,14 +6,14 @@ use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
+use SlevomatCodingStandard\Helpers\StringHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
-use function array_key_exists;
+use function array_keys;
 use function array_merge;
-use function array_reverse;
 use function in_array;
 use function ltrim;
+use function rsort;
 use function sprintf;
-use function strlen;
 use function strpos;
 use const T_CLOSURE;
 use const T_CONSTANT_ENCAPSED_STRING;
@@ -44,16 +44,16 @@ class RequireSingleLineCallSniff extends AbstractLineCall
 			return;
 		}
 
-		if ($this->shouldBeSkipped($phpcsFile, $stringPointer)) {
-			return;
-		}
-
 		$tokens = $phpcsFile->getTokens();
 
 		$parenthesisOpenerPointer = TokenHelper::findNextEffective($phpcsFile, $stringPointer + 1);
 		$parenthesisCloserPointer = $tokens[$parenthesisOpenerPointer]['parenthesis_closer'];
 
 		if ($tokens[$parenthesisOpenerPointer]['line'] === $tokens[$parenthesisCloserPointer]['line']) {
+			return;
+		}
+
+		if ($this->shouldBeSkipped($phpcsFile, $stringPointer)) {
 			return;
 		}
 
@@ -117,7 +117,7 @@ class RequireSingleLineCallSniff extends AbstractLineCall
 		$call = $this->getCall($phpcsFile, $parenthesisOpenerPointer, $parenthesisCloserPointer);
 		$lineEnd = $this->getLineEnd($phpcsFile, $parenthesisCloserPointer);
 
-		$lineLength = strlen($lineStart . $call . $lineEnd);
+		$lineLength = StringHelper::charactersCount($lineStart . $call . $lineEnd);
 
 		if (!$this->shouldReportError($lineLength)) {
 			return;
@@ -154,17 +154,20 @@ class RequireSingleLineCallSniff extends AbstractLineCall
 	{
 		$tokens = $phpcsFile->getTokens();
 
-		foreach (array_reverse(TokenHelper::findNextAll($phpcsFile, [T_OPEN_PARENTHESIS, T_FUNCTION], 0, $stringPointer)) as $pointer) {
-			if ($tokens[$pointer]['code'] === T_FUNCTION) {
-				if (array_key_exists('scope_closer', $tokens[$pointer]) && $tokens[$pointer]['scope_closer'] > $stringPointer) {
-					return false;
-				}
-
-				continue;
+		// The innermost enclosing parenthesis or function is checked first. A parameter list is
+		// recorded as an enclosing parenthesis of its tokens, not as one of their scope conditions.
+		$pointers = array_keys($tokens[$stringPointer]['nested_parenthesis'] ?? []);
+		foreach ($tokens[$stringPointer]['conditions'] as $conditionPointer => $conditionTokenCode) {
+			if ($conditionTokenCode === T_FUNCTION) {
+				$pointers[] = $conditionPointer;
 			}
+		}
 
-			if ($tokens[$pointer]['parenthesis_closer'] < $stringPointer) {
-				continue;
+		rsort($pointers);
+
+		foreach ($pointers as $pointer) {
+			if ($tokens[$pointer]['code'] === T_FUNCTION) {
+				return false;
 			}
 
 			$pointerBeforeParenthesisOpener = TokenHelper::findPreviousEffective($phpcsFile, $pointer - 1);

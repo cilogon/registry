@@ -378,19 +378,17 @@ class ServerRequest implements ServerRequestInterface
     {
         if ($this->trustProxy && $this->getEnv('HTTP_X_FORWARDED_FOR')) {
             $addresses = array_map('trim', explode(',', (string)$this->getEnv('HTTP_X_FORWARDED_FOR')));
-            $trusted = $this->trustedProxies !== [];
             $n = count($addresses);
+            if (count($this->trustedProxies) > 0) {
+                // Skip trusted proxies and use the right-most IP that isn't
+                // from a trusted proxy.
+                $untrusted = array_diff($addresses, $this->trustedProxies);
 
-            if ($trusted) {
-                $trusted = array_diff($addresses, $this->trustedProxies);
-                $trusted = (count($trusted) === 1);
+                return $untrusted[count($untrusted) - 1];
             }
-
-            if ($trusted) {
-                return $addresses[0];
+            if ($n > 0) {
+                return $addresses[$n - 1];
             }
-
-            return $addresses[$n - 1];
         }
 
         if ($this->trustProxy && $this->getEnv('HTTP_X_REAL_IP')) {
@@ -405,15 +403,21 @@ class ServerRequest implements ServerRequestInterface
     }
 
     /**
-     * register trusted proxies
+     * Set the IP addresses of trusted proxies
      *
-     * @param array<string> $proxies ips list of trusted proxies
+     * If the request's REMOTE_ADDR is from a trusted proxy,
+     * then `trustProxy` will be set to true as well.
+     *
+     * @param array<string> $proxies List of trusted proxy IPs
      * @return void
      */
     public function setTrustedProxies(array $proxies): void
     {
         $this->trustedProxies = $proxies;
-        $this->trustProxy = true;
+        $remoteAddr = $this->getEnv('REMOTE_ADDR');
+        if (in_array($remoteAddr, $proxies, true)) {
+            $this->trustProxy = true;
+        }
         $this->uri = $this->uri->withScheme($this->scheme());
     }
 
@@ -1093,9 +1097,12 @@ class ServerRequest implements ServerRequestInterface
      */
     public function domain(int $tldLength = 1): string
     {
-        $host = $this->host();
+        $host = $this->hostName();
         if (!$host) {
             return '';
+        }
+        if ($this->isIpHost($host)) {
+            return $host;
         }
 
         $segments = explode('.', $host);
@@ -1113,14 +1120,48 @@ class ServerRequest implements ServerRequestInterface
      */
     public function subdomains(int $tldLength = 1): array
     {
-        $host = $this->host();
-        if (!$host) {
+        $host = $this->hostName();
+        if (!$host || $this->isIpHost($host)) {
             return [];
         }
 
         $segments = explode('.', $host);
 
         return array_slice($segments, 0, -1 * ($tldLength + 1));
+    }
+
+    /**
+     * Get the host without its port, for domain() and subdomains().
+     *
+     * @return string|null
+     */
+    protected function hostName(): ?string
+    {
+        $host = $this->host();
+        if (!$host) {
+            return $host;
+        }
+
+        if (str_starts_with($host, '[')) {
+            $end = strpos($host, ']');
+
+            return $end === false ? $host : substr($host, 0, $end + 1);
+        }
+
+        $colon = strrpos($host, ':');
+
+        return $colon === false ? $host : substr($host, 0, $colon);
+    }
+
+    /**
+     * Check whether a host name is an IP address, which has no domain or subdomains.
+     *
+     * @param string $host The host name, without a port.
+     * @return bool
+     */
+    protected function isIpHost(string $host): bool
+    {
+        return str_starts_with($host, '[') || filter_var($host, FILTER_VALIDATE_IP) !== false;
     }
 
     /**
@@ -1395,7 +1436,7 @@ class ServerRequest implements ServerRequestInterface
      */
     public function withProtocolVersion(string $version): static
     {
-        if (!preg_match('/^(1\.[01]|2)$/', $version)) {
+        if (!preg_match('/^(1\.[01]|[23])\z/', $version)) {
             throw new InvalidArgumentException(sprintf('Unsupported protocol version `%s` provided.', $version));
         }
         $new = clone $this;

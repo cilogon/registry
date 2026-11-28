@@ -60,7 +60,6 @@ return array(
     'League\\Container\\' => array($vendorDir . '/league/container/src'),
     'LdapConnector\\Test\\' => array($baseDir . '/plugins/LdapConnector/tests'),
     'LdapConnector\\' => array($baseDir . '/plugins/LdapConnector/src'),
-    'Laminas\\HttpHandlerRunner\\' => array($vendorDir . '/laminas/laminas-httphandlerrunner/src'),
     'Laminas\\Diactoros\\' => array($vendorDir . '/laminas/laminas-diactoros/src'),
     'JsonSchema\\' => array($vendorDir . '/justinrainbow/json-schema/src/JsonSchema'),
     'Jasny\\Twig\\' => array($vendorDir . '/jasny/twig-extensions/src'),

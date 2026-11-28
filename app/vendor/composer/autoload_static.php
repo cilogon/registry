@@ -120,7 +120,6 @@ class ComposerStaticInitb25f76eec921984aa94dcf4015a4846e
             'League\\Container\\' => 17,
             'LdapConnector\\Test\\' => 19,
             'LdapConnector\\' => 14,
-            'Laminas\\HttpHandlerRunner\\' => 26,
             'Laminas\\Diactoros\\' => 18,
         ),
         'J' => 
@@ -404,10 +403,6 @@ class ComposerStaticInitb25f76eec921984aa94dcf4015a4846e
         'LdapConnector\\' => 
         array (
             0 => __DIR__ . '/../..' . '/plugins/LdapConnector/src',
-        ),
-        'Laminas\\HttpHandlerRunner\\' => 
-        array (
-            0 => __DIR__ . '/..' . '/laminas/laminas-httphandlerrunner/src',
         ),
         'Laminas\\Diactoros\\' => 
         array (
@@ -1464,6 +1459,7 @@ class ComposerStaticInitb25f76eec921984aa94dcf4015a4846e
         'PHPUnit\\Runner\\Phpt\\CannotLoadPhptFileException' => __DIR__ . '/..' . '/phpunit/phpunit/src/Runner/Phpt/Exception/CannotLoadPhptFileException.php',
         'PHPUnit\\Runner\\Phpt\\CodeCoverageBootstrapper' => __DIR__ . '/..' . '/phpunit/phpunit/src/Runner/Phpt/CodeCoverageBootstrapper.php',
         'PHPUnit\\Runner\\Phpt\\ConflictingPhptSectionsException' => __DIR__ . '/..' . '/phpunit/phpunit/src/Runner/Phpt/Exception/ConflictingPhptSectionsException.php',
+        'PHPUnit\\Runner\\Phpt\\CoverageFilesDirectoryCannotBeCreatedException' => __DIR__ . '/..' . '/phpunit/phpunit/src/Runner/Phpt/Exception/CoverageFilesDirectoryCannotBeCreatedException.php',
         'PHPUnit\\Runner\\Phpt\\DuplicatePhptSectionException' => __DIR__ . '/..' . '/phpunit/phpunit/src/Runner/Phpt/Exception/DuplicatePhptSectionException.php',
         'PHPUnit\\Runner\\Phpt\\InvalidPhptFileException' => __DIR__ . '/..' . '/phpunit/phpunit/src/Runner/Phpt/Exception/InvalidPhptFileException.php',
         'PHPUnit\\Runner\\Phpt\\Parser' => __DIR__ . '/..' . '/phpunit/phpunit/src/Runner/Phpt/Parser.php',
@@ -2165,14 +2161,6 @@ class ComposerStaticInitb25f76eec921984aa94dcf4015a4846e
         'SebastianBergmann\\Type\\VoidType' => __DIR__ . '/..' . '/sebastian/type/src/type/VoidType.php',
         'SebastianBergmann\\Version' => __DIR__ . '/..' . '/sebastian/version/src/Version.php',
         'Stringable' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/Stringable.php',
-        'TheSeer\\Tokenizer\\Exception' => __DIR__ . '/..' . '/theseer/tokenizer/src/Exception.php',
-        'TheSeer\\Tokenizer\\NamespaceUri' => __DIR__ . '/..' . '/theseer/tokenizer/src/NamespaceUri.php',
-        'TheSeer\\Tokenizer\\NamespaceUriException' => __DIR__ . '/..' . '/theseer/tokenizer/src/NamespaceUriException.php',
-        'TheSeer\\Tokenizer\\Token' => __DIR__ . '/..' . '/theseer/tokenizer/src/Token.php',
-        'TheSeer\\Tokenizer\\TokenCollection' => __DIR__ . '/..' . '/theseer/tokenizer/src/TokenCollection.php',
-        'TheSeer\\Tokenizer\\TokenCollectionException' => __DIR__ . '/..' . '/theseer/tokenizer/src/TokenCollectionException.php',
-        'TheSeer\\Tokenizer\\Tokenizer' => __DIR__ . '/..' . '/theseer/tokenizer/src/Tokenizer.php',
-        'TheSeer\\Tokenizer\\XMLSerializer' => __DIR__ . '/..' . '/theseer/tokenizer/src/XMLSerializer.php',
         'UnhandledMatchError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/UnhandledMatchError.php',
         'ValueError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/ValueError.php',
         'staabm\\SideEffectsDetector\\SideEffect' => __DIR__ . '/..' . '/staabm/side-effects-detector/lib/SideEffect.php',

@@ -7,6 +7,7 @@ use PHP_CodeSniffer\Files\File;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\IndentationHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
+use SlevomatCodingStandard\Helpers\StringHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use UnexpectedValueException;
 use function array_unique;
@@ -123,10 +124,10 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 		if ($tokens[$parenthesisCloserPointer]['line'] === $tokens[$stringPointer]['line']) {
 			$call = $this->getCall($phpcsFile, $parenthesisOpenerPointer, $parenthesisCloserPointer);
 			$lineEnd = $this->getLineEnd($phpcsFile, $parenthesisCloserPointer);
-			$lineLength = strlen($lineStart . $call . $lineEnd);
+			$lineLength = StringHelper::charactersCount($lineStart . $call . $lineEnd);
 		} else {
 			$lineEnd = $this->getLineEnd($phpcsFile, $parenthesisOpenerPointer + 1);
-			$lineLength = strlen($lineStart . $lineEnd);
+			$lineLength = StringHelper::charactersCount($lineStart . $lineEnd);
 		}
 
 		$firstNonWhitespaceOnLine = TokenHelper::findFirstNonWhitespaceOnLine($phpcsFile, $stringPointer);

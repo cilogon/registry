@@ -19,6 +19,7 @@ namespace Cake\Database\Expression;
 use Cake\Database\ExpressionInterface;
 use Cake\Database\ValueBinder;
 use Closure;
+use InvalidArgumentException;
 use function Cake\Core\deprecationWarning;
 
 /**
@@ -97,13 +98,13 @@ class WindowExpression implements ExpressionInterface, WindowInterface
         if ($partitions instanceof Closure) {
             $partitions = $partitions(new QueryExpression([], [], ''));
         }
-
         if (!is_array($partitions)) {
             $partitions = [$partitions];
         }
 
         foreach ($partitions as &$partition) {
             if (is_string($partition)) {
+                QueryExpression::ensureSimpleString('partitions', $partition);
                 $partition = new IdentifierExpression($partition);
             }
         }
@@ -134,10 +135,17 @@ class WindowExpression implements ExpressionInterface, WindowInterface
         if (!$fields) {
             return $this;
         }
-
         $this->order ??= new OrderByExpression();
 
-        if ($fields instanceof Closure) {
+        if (is_string($fields)) {
+            QueryExpression::ensureSimpleString('fields', $fields);
+        } elseif (is_array($fields)) {
+            foreach ($fields as $field) {
+                if (is_string($field)) {
+                    QueryExpression::ensureSimpleString('fields', $field);
+                }
+            }
+        } elseif ($fields instanceof Closure) {
             $fields = $fields(new QueryExpression([], [], ''));
         }
 
@@ -151,6 +159,13 @@ class WindowExpression implements ExpressionInterface, WindowInterface
      */
     public function range(ExpressionInterface|string|int|null $start, ExpressionInterface|string|int|null $end = 0)
     {
+        if (is_string($start)) {
+            QueryExpression::ensureSimpleString('start', $start);
+        }
+        if (is_string($end)) {
+            QueryExpression::ensureSimpleString('end', $end);
+        }
+
         return $this->frame(self::RANGE, $start, self::PRECEDING, $end, self::FOLLOWING);
     }
 
@@ -180,6 +195,19 @@ class WindowExpression implements ExpressionInterface, WindowInterface
         ExpressionInterface|string|int|null $endOffset,
         string $endDirection,
     ) {
+        $validTypes = [self::ROWS, self::RANGE, self::GROUPS];
+        if (!in_array($type, $validTypes, true)) {
+            throw new InvalidArgumentException('Invalid type, must be one of ' . implode(', ', $validTypes));
+        }
+        if (is_string($startOffset)) {
+            QueryExpression::ensureSimpleString('startOffset', $startOffset);
+        }
+        if (is_string($endOffset)) {
+            QueryExpression::ensureSimpleString('endOffset', $endOffset);
+        }
+        QueryExpression::ensureSimpleString('startDirection', $startDirection);
+        QueryExpression::ensureSimpleString('endDirection', $endDirection);
+
         $this->frame = [
             'type' => $type,
             'start' => [
