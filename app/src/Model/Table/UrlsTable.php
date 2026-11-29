@@ -88,7 +88,9 @@ class UrlsTable extends Table {
     $this->hasMany('PipelinedUrls')
          ->setClassName('Urls')
          ->setForeignKey('source_url_id')
-         ->setProperty('pipelined_url');
+         ->setProperty('pipelined_url')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
     
     $this->setDisplayField('url');
     

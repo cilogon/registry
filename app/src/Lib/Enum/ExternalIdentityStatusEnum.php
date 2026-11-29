@@ -33,7 +33,7 @@ class ExternalIdentityStatusEnum extends StandardEnum {
   const Active              = 'A';
   const Adopted             = 'AD';
   const Archived            = 'D';
-  const Deleted             = 'X';
+  const Removed             = 'RM';
   const Duplicate           = 'D2';
   const GracePeriod         = 'GP';
   const Suspended           = 'S';
@@ -63,9 +63,8 @@ class ExternalIdentityStatusEnum extends StandardEnum {
       self::Archived              => 2,
       // Adopted and Archived are functionally the same thing
       self::Adopted               => 2,
-      // "Deleted" is managed by Registry, not the EIS backend, but we'll basically treat
-      // it the same as Archived
-      self::Deleted               => 2,
+      // "Removed" is managed by Registry, not the EIS backend, but we'll basically treat it the same as Archived
+      self::Removed               => 2,
       self::Duplicate             => 1
     );
     

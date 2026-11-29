@@ -84,7 +84,9 @@ class PronounsTable extends Table {
     $this->hasMany('PipelinedPronouns')
          ->setClassName('Pronouns')
          ->setForeignKey('source_pronoun_id')
-         ->setProperty('pipelined_pronoun');
+         ->setProperty('pipelined_pronoun')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
         
     $this->setDisplayField('pronouns');
     

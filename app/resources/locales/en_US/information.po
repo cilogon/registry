@@ -288,6 +288,9 @@ msgstr "Creating new Default Groups for COU {0}"
 msgid "ug.tasks.installMostlyStaticPages.co"
 msgstr "Installing default Mostly Static Pages for CO {0}"
 
+msgid "ug.tasks.setDefaultEISDeleteAction.co"
+msgstr "Setting default EIS Delete Action for CO {0}"
+
 msgid "ug.tasks.setDefaultPickerAuthz.co"
 msgstr "Setting default Person Picker Authorization for CO {0}"
 

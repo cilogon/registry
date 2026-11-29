@@ -94,7 +94,9 @@ class NamesTable extends Table {
     $this->hasMany('PipelinedNames')
          ->setClassName('Names')
          ->setForeignKey('source_name_id')
-         ->setProperty('pipelined_name');
+         ->setProperty('pipelined_name')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
 
     $this->setDisplayField('full_name');
     

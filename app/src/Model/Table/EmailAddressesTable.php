@@ -101,8 +101,12 @@ class EmailAddressesTable extends Table {
     $this->hasMany('PipelinedEmailAddresses')
          ->setClassName('EmailAddresses')
          ->setForeignKey('source_email_address_id')
-         ->setProperty('pipelined_email_address');    
+         ->setProperty('pipelined_email_address')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
     $this->hasOne('Verifications')
+         // Force the foreign key name for when we're cascading deletes through the Pipeline alias
+         ->setForeignKey('email_address_id')
          ->setDependent(true)
          ->setCascadeCallbacks(true);
 

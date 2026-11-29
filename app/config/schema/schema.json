@@ -53,6 +53,7 @@
       "saml_scope": { "type": "string", "size": 256 },
       "server_id": { "type": "integer", "foreignkey": { "table": "servers", "column": "id" }, "notnull": true },
       "sor_label": { "type": "string", "size": 40 },
+      "source_key": { "type": "string", "size": 1024 },
       "status": { "type": "string", "size": 2 },
       "theme_id": { "type": "integer", "foreignkey": { "table": "themes", "column": "id" }},
       "traffic_detour_id": { "type": "integer", "foreignkey": { "table": "traffic_detours", "column": "id" }, "notnull": true },
@@ -312,7 +313,7 @@
       "columns": {
         "id": {},
         "person_id": { "notnull": true },
-        "source_key": { "type": "string", "size": 512 },
+        "source_key": {},
         "status": {},
         "date_of_birth": { "type": "date" }
       },
@@ -1009,7 +1010,8 @@
         "sor_label": { "type": "string", "size": 40 },
         "pipeline_id": { "type": "integer", "foreignkey": { "table": "pipelines", "column": "id" }, "notnull": true },
         "hash_source_record": { "type": "boolean" },
-        "suppress_noop_logs": { "type": "boolean" }
+        "suppress_noop_logs": { "type": "boolean" },
+        "action_on_delete": { "type": "string", "size": 2 }
       },
       "indexes": {
         "external_identity_sources_i1": { "columns": [ "co_id" ] },
@@ -1024,7 +1026,7 @@
       "columns": {
         "id": {},
         "external_identity_source_id": { "type": "integer", "foreignkey": { "table": "external_identity_sources", "column": "id" }, "notnull": true },
-        "source_key": { "type": "string", "size": 1024 },
+        "source_key": {},
         "source_record": { "type": "text" },
         "last_update": { "type": "datetime" },
         "external_identity_id": {},
@@ -1056,7 +1058,7 @@
       "columns": {
         "id": {},
         "organization_source_id": { "type": "integer", "foreignkey": { "table": "organization_sources", "column": "id" }, "notnull": true },
-        "source_key": { "type": "string", "size": 1024 },
+        "source_key": {},
         "source_record": { "type": "text" },
         "last_update": { "type": "datetime" },
         "organization_id": { "type": "integer", "foreignkey": { "table": "organizations", "column": "id" } }

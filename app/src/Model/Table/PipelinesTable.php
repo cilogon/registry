@@ -517,10 +517,6 @@ class PipelinesTable extends Table {
       $newdata['deleted'],
       $newdata['frozen'],
       $newdata['full_name'],
-      // XXX we temporarily filter manager and sponsor identifiers because
-      // we haven't yet implemented support for mapping them
-      $newdata['manager_identifier'],
-      $newdata['sponsor_identifier'],
       $newdata['modified'],
       // AR-Name-5 Primary status may only be designated on a Name attached
       // to a Person. External Identities may not assert Primary Names.
@@ -1009,23 +1005,7 @@ class PipelinesTable extends Table {
                                                            'PersonRoles.affiliation_type',
                                                            $val
                                                          );
-          } elseif($attr == 'status') {
-            // Generally we'll let validation and recalcuation handle status,
-            // but if for some reason the backend asserts Deleted (which is used
-            // internally as a sync status, and so is not permitted to be asserted
-            // by the backend) we'll just convert it to Archived rather than futz
-            // around with context specific validation rules.
-
-            // Strictly speaking this is not an Application Rule since backends
-            // shouldn't assert Deleted status so we don't need to document a
-            // behavior for what happens when they do.
-
-            $rolecopy['status'] = 
-              $val == ExternalIdentityStatusEnum::Deleted
-              ? ExternalIdentityStatusEnum::Archived
-              : $val;
           } else {
-// XXX need to add sponsor/manager mapping CFM-33; remove from duplicateFilterEntityData
             // Just copy the attribute
             $rolecopy[$attr] = $val;
           }
@@ -1682,19 +1662,14 @@ class PipelinesTable extends Table {
 
       return $entity;
     } elseif(empty($eisAttributes)) {
-      // We're deleting the full External Identity, which we'll do using cascading
-      // deletes (and to trigger ExternalIdentitiesTable callbacks) rather than
-      // do it model by model, below.
+      // The upstream source record has been deleted, handle it in accordance with the configuration.
 
-      // This delete will cascade to ExternalIdentityRoles, where the beforeDelete
-      // callback will handle updating any associated Person Roles.
-      
-      $this->llog('trace', "Deleting removed External Identity " . $eisRecord->external_identity_id . " for Person " . $person->id . " from EIS " . $eis->description . " (" . $eis->id . ")");
+      $this->llog('trace', "Processing External Identity " . $eisRecord->external_identity_id . " after source record for Person " . $person->id . " from EIS " . $eis->description . " (" . $eis->id . ")");
 
-      $entity = $this->Cos->People->ExternalIdentities->get($eisRecord->external_identity_id);
-      $this->Cos->People->ExternalIdentities->deleteOrFail(
-        $entity,
-        ['sync_status_on_delete' => $pipeline->sync_status_on_delete]
+      $this->Cos->People->ExternalIdentities->processDelete(
+        $eisRecord->external_identity_id,
+        $eis->action_on_delete,
+        $pipeline->sync_status_on_delete
       );
 
       return null;
@@ -2212,10 +2187,10 @@ class PipelinesTable extends Table {
       }
 
       // Now walk through the Person entities, and delete any that we didn't see.
-      // In theory we could make Cake do this automatically via a HasOne
-      // relation, but it's a bit tricky to make Cake handle relations within
-      // the same object correctly to cascade the delete. Also, we need to
-      // filter entities that aren't associated with this EIS.
+      // Note that generally speaking attributes with source_x_id foreign keys set
+      // will be deleted via cascade when the corresponding EI attribute is deleted,
+      // since that's far easier (especially with a hard delete) than trying to
+      // correlate records here. See also ExternalIdentitiesTable::processDelete().
 
       if(!empty($curentities)) {
         foreach($curentities as $aentity) {

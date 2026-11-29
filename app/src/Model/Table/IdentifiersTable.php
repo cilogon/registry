@@ -113,7 +113,9 @@ class IdentifiersTable extends Table {
     $this->hasMany('PipelinedIdentifiers')
          ->setClassName('Identifiers')
          ->setForeignKey('source_identifier_id')
-         ->setProperty('pipelined_identifier');
+         ->setProperty('pipelined_identifier')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
 
     $this->setDisplayField('identifier');
     

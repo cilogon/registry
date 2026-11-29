@@ -93,7 +93,9 @@ class AddressesTable extends Table {
     $this->hasMany('PipelinedAddresses')
          ->setClassName('Addresses')
          ->setForeignKey('source_address_id')
-         ->setProperty('pipelined_address');
+         ->setProperty('pipelined_address')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
     $this->belongsTo('Types');
         
     $this->setDisplayField('street');

@@ -92,7 +92,9 @@ class TelephoneNumbersTable extends Table {
     $this->hasMany('PipelinedTelephoneNumbers')
          ->setClassName('TelephoneNumbers')
          ->setForeignKey('source_telephone_number_id')
-         ->setProperty('pipelined_telephone_number');
+         ->setProperty('pipelined_telephone_number')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
 
     $this->setDisplayField('number');
     

@@ -35,6 +35,7 @@ use Cake\ORM\Table;
 use Cake\Utility\Inflector;
 use Cake\Validation\Validator;
 use \App\Lib\Enum\ActionEnum;
+use \App\Lib\Enum\EISDeleteActionEnum;
 use \App\Lib\Enum\ExternalIdentityStatusEnum;
 
 class ExternalIdentitiesTable extends Table {
@@ -146,8 +147,7 @@ class ExternalIdentitiesTable extends Table {
     $this->setAutoViewVars([
       'statuses' => [
         'type' => 'enum',
-// XXX maybe this (and EIRoles) should be SuspendableStatusEnum?
-        'class' => 'StatusEnum'
+        'class' => 'ExternalIdentityStatusEnum'
       ],
       // Required for peoplePicker (for re-linking)
       'cosettings' => [
@@ -164,22 +164,19 @@ class ExternalIdentitiesTable extends Table {
     $this->setPermissions([
       'ui' => [
         // Actions that operate over an entity (ie: require an $id)
-// See also CFM-126
-// XXX need to add couAdmin, eventually
         'entity' => [
           // Note the inverse operation for adoption, annulment, is handled by
           // External Identity Sources since there is no longer an External Identity
           'adopt' =>    ['platformAdmin', 'coAdmin'],
           'delete' =>   ['platformAdmin', 'coAdmin'],
-          'edit' =>     ['platformAdmin', 'coAdmin'],
+          'edit' =>     false,
           'relink' =>   ['platformAdmin', 'coAdmin'],
           'view' =>     ['platformAdmin', 'coAdmin']
         ],
         // Actions that operate over a table (ie: do not require an $id)
         'table' => [
-// CFM-8 It's not clear that it should be possible for anyone (via ui or API) to add or
-// edit an External Identity (or its related MVEAs)
-          'add' =>      ['platformAdmin', 'coAdmin'],
+          // We do not support manually adding an External Identity
+          'add' =>      false,
           'index' =>    ['platformAdmin', 'coAdmin']
         ],
         // Related models whose permissions we'll need, typically for table views
@@ -206,12 +203,12 @@ class ExternalIdentitiesTable extends Table {
         // Actions that operate over an entity (ie: require an $id)
         'entity' => [
           'delete' =>   ['platform', 'privileged'],
-          'edit' =>     ['platform', 'privileged'],
+          'edit' =>     false,
           'view' =>     ['platform', 'privileged']
         ],
         // Actions that operate over a table (ie: do not require an $id)
         'table' => [
-          'add' =>      ['platform', 'privileged'],
+          'add' =>      false,
           'index' =>    ['platform', 'privileged']
         ]
       ]
@@ -433,17 +430,17 @@ class ExternalIdentitiesTable extends Table {
    */
   
   public function beforeDelete(\Cake\Event\Event $event, $entity, \ArrayObject $options) {
-    // If we were only dealing with hard delete, we wouldn't need implementedEvents()
-    // below, because ChangelogBehavior ignores hard deletes.
-
     // Manually delete any names, since the validation rules will fail on cascade.
-    // Since this isn't a hard delete we can't use deleteAll since we need
-    // ChangelogBehavior to fire.
+    // We don't use deleteAll since we want ChangelogBehavior to fire (in particular for
+    // soft delete).
 
     $names = $this->Names->find()->where(['external_identity_id' => $entity->id])->all();
 
     foreach($names as $n) {
-      $this->Names->delete($n, ['checkRules' => false]);
+      $this->Names->delete($n, [
+        'checkRules' => false,
+        'useHardDelete' => $options['useHardDelete'] ?? false
+      ]);
     }
 
     $event->setResult(true);
@@ -493,6 +490,84 @@ class ExternalIdentitiesTable extends Table {
     $this->recordHistory($entity);
 
     return true;
+  }
+
+  /**
+   * Process the delete of the requested External Identity in accordance with the configuration.
+   * 
+   * @since  COmanage Registry v5.4.0
+   * @param  int                      $id
+   * @param  EISDeleteActionModeEnum  $mode
+   * @param  DeletedRoleStatusEnum    $personRoleStatus
+   */
+
+  public function processDelete(int $id, string $mode, string $personRoleStatus) {
+    // We could pull our configuration via $id -> ExtIdentitySourceRecords -> ExternalIdentitySources
+    // + Pipelines, but in general we'll be called from a Pipeline which already has this configuration,
+    // and if we're performing a number of delete that will trigger a bunch of superfluous lookups.
+    
+    switch($mode) {
+      case EISDeleteActionEnum::HardDelete:
+      case EISDeleteActionEnum::SoftDelete:
+        // We're deleting the full External Identity, which we'll do using cascading
+        // deletes (and to trigger ExternalIdentitiesTable callbacks) rather than
+        // do it model by model, below. Soft and Hard deletes are basically handled the same.
+        $useHardDelete = ($mode == EISDeleteActionEnum::HardDelete);
+
+        // This delete will cascade to ExternalIdentityRoles, where the beforeDelete
+        // callback will handle updating any associated Person Roles. This delete will
+        // also cascade to the Pipelined MVEAs, which will simplify cleaning those up.
+        // (Otherwise the Pipeline would have to figure out which objects to delete,
+        // which is tricky when the parent foreign key has already been deleted; in the case
+        // of hard deletes, this is actually problematic due to foreign key relations.)
+        
+        $this->llog('trace', "Deleting External Identity " . $id . " (mode=" . $mode . ")");
+
+        $entity = $this->get($id);
+
+        $this->deleteOrFail(
+          $entity,
+          [
+            'sync_status_on_delete' => $personRoleStatus,
+            'useHardDelete'         => $useHardDelete
+          ]
+        );
+        break;
+      case EISDeleteActionEnum::UpdateStatus:
+        $this->llog('trace', "Updating status of External Identity " . $id);
+
+        $entity = $this->get($id, contain: ['ExternalIdentityRoles' => 'PersonRoles']);
+
+        if(!empty($entity->external_identity_roles)) {
+          // We update the EIS Roles to have Removed status, which will cause recalculateStatus
+          // to run, which will update the overall EI status.
+
+          foreach($entity->external_identity_roles as $eir) {
+            $eir->status = ExternalIdentityStatusEnum::Removed;
+
+            $this->ExternalIdentityRoles->save($eir);
+
+            // We also need to update the Pipelined Person Role, if there is one
+
+            if(!empty($eir->pipelined_person_role)) {
+              if(isset($eir->pipelined_person_role->frozen) && $eir->pipelined_person_role->frozen) {
+                $this->llog('trace', "Refusing to update frozen Person Role " . $eir->pipelined_person_role->id . " from removed External Identity Role " . $eir->id);
+              } else {
+                // Update the status in accordance with the Pipeline configuration
+                $this->llog('rule', "AR-ExternalIdentityRole-1 Updating status on PersonRole " . $eir->pipelined_person_role->id . " to $personRoleStatus following removal of source ExternalIdentityRole " . $eir->id);
+
+                $eir->pipelined_person_role->status = $personRoleStatus;
+
+                $this->ExternalIdentityRoles->PersonRoles->save($eir->pipelined_person_role);
+              }
+            }
+          }
+        }
+        break;
+      default:
+        throw new \InvalidArgumentException('Unknown External Identity Deletion mode: ' . $mode);
+        break;
+    }
   }
 
   /**

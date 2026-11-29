@@ -40,7 +40,7 @@ $indexColumns = [
   ],
   'status' => [
     'type' => 'enum',
-    'class' => 'StatusEnum',
+    'class' => 'ExternalIdentityStatusEnum',
     'sortable' => true
   ]
 ];

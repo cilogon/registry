@@ -35,6 +35,7 @@ use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
 use Cake\Utility\Inflector;
 use Cake\Validation\Validator;
+use App\Lib\Enum\EISDeleteActionEnum;
 use App\Lib\Enum\SyncModeEnum;
 use App\Lib\Util\StringUtilities;
 
@@ -85,6 +86,11 @@ class ExternalIdentitySourcesTable extends Table {
     $this->setAllowLookupPrimaryLink(['annul', 'retrieve', 'search', 'sync']);
 
     $this->setAutoViewVars([
+      // Not worth fighting Cake's inflector...
+      'actionOnDeletes' => [
+        'type'  => 'enum',
+        'class' => 'EISDeleteActionEnum'
+      ],
       'plugins' => [
         'type'        => 'plugin',
         'pluginType'  => 'external_identity_source'
@@ -401,6 +407,11 @@ class ExternalIdentitySourcesTable extends Table {
       'content' => ['rule' => ['boolean']]
     ]);
     $validator->allowEmptyString('suppress_noop_logs');
+    
+    $validator->add('action_on_delete', [
+      'content' => ['rule' => ['inList', EISDeleteActionEnum::getConstValues()]]
+    ]);
+    $validator->notEmptyString('action_on_delete');
     
     $this->registerClonableValidation($validator, $schema);
 

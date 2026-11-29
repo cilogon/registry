@@ -132,6 +132,15 @@ msgstr "Staff"
 msgid "EduPersonAffiliationEnum.student"
 msgstr "Student"
 
+msgid "EISDeleteActionEnum.HD"
+msgstr "Hard Delete"
+
+msgid "EISDeleteActionEnum.SD"
+msgstr "Soft Delete"
+
+msgid "EISDeleteActionEnum.US"
+msgstr "Update Status"
+
 msgid "EnrollmentActorEnum.A"
 msgstr "Approver"
 
@@ -183,11 +192,11 @@ msgstr "Grace Period"
 msgid "ExternalIdentityStatusEnum.PS"
 msgstr "Pending Activation"
 
+msgid "ExternalIdentityStatusEnum.RM"
+msgstr "Removed"
+
 msgid "ExternalIdentityStatusEnum.S"
 msgstr "Suspended"
-
-msgid "ExternalIdentityStatusEnum.DX"
-msgstr "Deleted"
 
 msgid "FlangeModeEnum.EI"
 msgstr "Retrieve External Identity"

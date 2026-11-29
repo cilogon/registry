@@ -45,8 +45,13 @@ trait MVETrait {
     $entityName = \Cake\Utility\Inflector::underscore(substr(strrchr(get_class($this), '\\'),1));
     $sourcefk = "source_" . $entityName . "_id";
     
-    if(isset($entity->$sourcefk)) {
-      return !empty($entity->$sourcefk);
+    if(isset($this->$sourcefk) && $this->$sourcefk) {
+      return true;
+    }
+
+    // Records associated with an External Identity or External Identity Role are read only
+    if(isset($this->external_identity_id) && $this->external_identity_id) {
+      return true;
     }
     
     return false;

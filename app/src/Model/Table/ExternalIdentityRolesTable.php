@@ -29,6 +29,7 @@ declare(strict_types = 1);
 
 namespace App\Model\Table;
 
+use Cake\Event\EventInterface;
 use Cake\ORM\Query;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -111,7 +112,7 @@ class ExternalIdentityRolesTable extends Table {
     $this->setAutoViewVars([
       'statuses' => [
         'type' => 'enum',
-        'class' => 'StatusEnum'
+        'class' => 'ExternalIdentityStatusEnum'
       ],
       'affiliationTypes' => [
         'type' => 'type',
@@ -122,8 +123,6 @@ class ExternalIdentityRolesTable extends Table {
     $this->setPermissions([
       'ui' => [
         // Actions that operate over an entity (ie: require an $id)
-// See also CFM-126
-// XXX need to add couAdmin, eventually
         'entity' => [
           'delete' =>   false,
           'edit' =>     false,
@@ -166,13 +165,8 @@ class ExternalIdentityRolesTable extends Table {
     // action, any associated Person Role will be set to the status as configured in the
     // associated Pipeline, and any associated MVEAs will be deleted from the Person Role.
 
-    // Note the above does _not_ currently apply to manual deletions. It could, and
-    // we could walk EIR -> EI -> EISR -> EIS -> Pipeline to get the appropriate
-    // configuration, but for now at least we let manual operations require further
-    // manual work.
-    
     // Is there a Person Role associated with this EI Role?
-    if(!empty($entity->id)) {
+    if(!empty($entity->id)) {   
       $prole = $this->PersonRoles->find()
                                  ->where(['PersonRoles.source_external_identity_role_id' => $entity->id])
                                  ->contain(['AdHocAttributes', 'Addresses', 'TelephoneNumbers'])
@@ -217,11 +211,58 @@ class ExternalIdentityRolesTable extends Table {
 
         $this->PersonRoles->saveOrFail($prole);
       }
+
+      if(isset($options['useHardDelete']) && $options['useHardDelete']) {
+        // We need to do an updateAll because we need to unlink any changelog archives
+        // that also point to this EIS Role. Note that associated models (AdHocAttributes, etc)
+        // will be deleted via cascade delete of the source attribute attached to the EI Role.
+        // (Strictly speaking we don't need the $prole save above, but the code is easier to
+        // understand if we don't have a separate path for hard deletes.)
+
+        $this->PersonRoles->updateAll(
+          [ 'source_external_identity_role_id' => null ],
+          [ 'source_external_identity_role_id' => $entity->id ]
+        );
+      }
     }
 
     $this->recordHistory(entity: $entity, action: ActionEnum::MVEADeleted);
 
     $event->setResult(true);
+  }
+
+  /**
+   * Callback before data is marshaled into an entity.
+   *
+   * @since  COmanage Registry v5.4.0
+   * @param  EventInterface  $event   beforeMarshal event
+   * @param  ArrayObject     $data    Entity data
+   * @param  ArrayObject     $options Callback options
+   */
+
+  public function beforeMarshal(EventInterface $event, \ArrayObject $data, \ArrayObject $options) {
+    if(!empty($data['status'])) {
+      // We don't allow the EIS to assert Adopted or Removed.
+
+      if(in_array($data['status'],
+                  [
+                    ExternalIdentityStatusEnum::Adopted,
+                    ExternalIdentityStatusEnum::Removed
+                  ])) {
+        throw new \RuntimeException(__d('error', 'ExternalIdentityRoles.status.invalid', [$data['status'], $data['role_key']]));
+      }
+    }
+
+    if(empty($data['status'])) {
+      // Set a default status of Active
+
+      $data['status'] = ExternalIdentityStatusEnum::Active;
+    }
+
+    // We don't calculate status from validity dates the same way Person Roles do because
+    // External Identity data isn't Registry data, and we shouldn't be modifying or interpretting
+    // it directly. (That's what the Person record is for.) "Active" here is really just a way
+    // of saying "the source sent us this record, so it is considered Active".
   }
 
   /**

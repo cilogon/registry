@@ -76,7 +76,9 @@ class AdHocAttributesTable extends Table {
     $this->hasMany('PipelinedAdHocAttributes')
          ->setClassName('AdHocAttributes')
          ->setForeignKey('source_ad_hoc_attribute_id')
-         ->setProperty('pipelined_ad_hoc_attribute');
+         ->setProperty('pipelined_ad_hoc_attribute')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
     
     $this->setDisplayField('tag');
     

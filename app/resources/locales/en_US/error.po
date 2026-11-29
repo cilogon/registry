@@ -157,6 +157,9 @@ msgstr "This Enrollment Flow has no Active steps and so cannot be run"
 msgid "ExternalIdentities.relink.frozen"
 msgstr "External Identity cannot be relinked due to Frozen Attribute {0} {1} on original Person"
 
+msgid "ExternalIdentityRoles.status.invalid"
+msgstr "Invalid status {0} provided for External Identity Role {1}"
+
 msgid "ExternalIdentitySources.annul.person_id"
 msgstr "There is no adopted Person ID associated with this Source Key, and so it cannot be annuled"
 
