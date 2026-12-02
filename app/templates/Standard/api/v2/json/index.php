@@ -78,6 +78,9 @@ foreach($$vv_table_name as $r) {
     unset($rec[$a]);
   }
   
+  // Add a metadata attribute to indicate if this record is read only
+  $meta['readOnly'] = $r->isReadOnly();
+  
   $rec['meta'] = $meta;
   $results[] = $rec;
 }
