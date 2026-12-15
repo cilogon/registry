@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
+use Cake\TestSuite\ConnectionHelper;
 
 /**
  * Test runner bootstrap.
@@ -45,6 +46,14 @@ ConnectionManager::setConfig('test_debug_kit', [
 ]);
 
 ConnectionManager::alias('test_debug_kit', 'debug_kit');
+
+// Registry reads its database connection from local/config/database.php into
+// "default", while config/app.php ships a "test" datasource with no host or
+// credentials. Tests run against the database Registry is configured with,
+// so it must be a throwaway test database.
+ConnectionManager::drop('test');
+ConnectionManager::setConfig('test', ConnectionManager::getConfig('default'));
+ConnectionHelper::addTestAliases();
 
 // Fixate sessionid early on, as php7.2+
 // does not allow the sessionid to be set after stdout

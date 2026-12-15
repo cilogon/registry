@@ -194,6 +194,14 @@ class DashboardsController extends StandardController {
       ];
     }
 
+    $pluginMenuItems = $this->RegistryAuth->getPluginMenuItems($cur_co->id);
+
+    // Add items contributed by plugins. A core item keeps its place if a
+    // plugin item has the same label.
+    foreach($pluginMenuItems['configuration'] as $item) {
+      $configMenuItems += [$item['label'] => $item];
+    }
+
     ksort($configMenuItems);
 
     // Insert CO Settings to the front of the list
@@ -233,6 +241,10 @@ class DashboardsController extends StandardController {
           'action'        => 'index'
         ]
       ];
+
+      foreach($pluginMenuItems['platform'] as $item) {
+        $platformMenuItems += [$item['label'] => $item];
+      }
     }
 
     ksort($platformMenuItems);

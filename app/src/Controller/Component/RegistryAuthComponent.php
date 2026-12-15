@@ -741,6 +741,67 @@ class RegistryAuthComponent extends Component
     
     return $permissions;
   }
+
+  /**
+   * Get the menu items contributed by active plugins that the current user
+   * may see.
+   *
+   * A plugin contributes items by implementing, on its plugin class,
+   *   registryMenuItems(RegistryAuthComponent $auth, ?int $coId): array
+   * returning items keyed by placement: 'main' (CO main menu), 'configuration'
+   * (CO configuration page) and 'platform' (platform menu, shown only in the
+   * COmanage CO). Each item is an array with 'label', 'icon', optional
+   * 'iconClass', 'controller', 'action', and 'visible', the plugin's answer
+   * to whether the current user may see the item in the current CO. Plugins
+   * without the method contribute nothing. The method is optional rather than
+   * an interface so a plugin still loads into a Registry without this hook.
+   *
+   * @since  COmanage Registry v5.3.0
+   * @param  int|null $coId Current CO ID, if known
+   * @return array          Visible items keyed by placement, each with its plugin name and a plain text label escaped for HTML
+   */
+
+  public function getPluginMenuItems(?int $coId): array {
+    if(isset($this->cache['pluginMenuItems'][$coId])) {
+      return $this->cache['pluginMenuItems'][$coId];
+    }
+
+    $items = [
+      'main'          => [],
+      'configuration' => [],
+      'platform'      => []
+    ];
+
+    // Registry adds only active plugins to the plugin collection
+    foreach(\Cake\Core\Plugin::getCollection() as $plugin) {
+      if(!method_exists($plugin, 'registryMenuItems')) {
+        continue;
+      }
+
+      foreach($plugin->registryMenuItems($this, $coId) as $placement => $pitems) {
+        if(!isset($items[$placement])) {
+          continue;
+        }
+
+        foreach($pitems as $item) {
+          if(($item['visible'] ?? false) === true) {
+            $items[$placement][] = [
+              'label'      => h($item['label']),
+              'icon'       => $item['icon'],
+              'iconClass'  => $item['iconClass'] ?? null,
+              'plugin'     => $plugin->getName(),
+              'controller' => $item['controller'],
+              'action'     => $item['action']
+            ];
+          }
+        }
+      }
+    }
+
+    $this->cache['pluginMenuItems'][$coId] = $items;
+
+    return $items;
+  }
   
   /**
    * Obtain the Person ID of the currently authenticated user for the specified CO.

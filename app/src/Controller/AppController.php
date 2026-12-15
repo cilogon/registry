@@ -256,6 +256,9 @@ class AppController extends Controller {
     if($this->components()->has('RegistryAuth') && !$this->request->is('restful')) {
       // Components might not be loaded on error, so check
       $this->set('vv_menu_permissions', $this->RegistryAuth->getMenuPermissions($this->getCOID()));
+
+      // Menu items contributed by active plugins, already filtered for the current user
+      $this->set('vv_plugin_menu_items', $this->RegistryAuth->getPluginMenuItems($this->getCOID()));
   
       // Provide the user's application roles to the views.
       $this->set('vv_user_roles', $this->RegistryAuth->getApplicationUserRoles($this->getCOID()));

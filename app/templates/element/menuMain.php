@@ -30,7 +30,10 @@
 
 use App\Lib\Enum\ApplicationStateEnum;
 
-$userHasMenu = in_array(true, $vv_menu_permissions ?? [], true );
+// Plugin items arrive already filtered for the current user, so any of them
+// is enough to render the menu, even for a user who is not an administrator.
+$pluginMainItems = $vv_plugin_menu_items['main'] ?? [];
+$userHasMenu = in_array(true, $vv_menu_permissions ?? [], true ) || !empty($pluginMainItems);
 $drawerState = $this->ApplicationState->getValue(ApplicationStateEnum::UiDrawerState, 'open');
 $appStateId = $this->ApplicationState->getId(ApplicationStateEnum::UiDrawerState);
 
@@ -85,6 +88,9 @@ $appStateId = $this->ApplicationState->getId(ApplicationStateEnum::UiDrawerState
               'panel'      => 'config'
             ]
           ];
+
+          // Items contributed by plugins link directly to the plugin's controller
+          $menuItems = array_merge($menuItems, $pluginMainItems);
     
           foreach($menuItems as $m) {
             if(!isset($m['permission']) || $vv_menu_permissions[ $m['permission'] ]) {
@@ -96,7 +102,7 @@ $appStateId = $this->ApplicationState->getId(ApplicationStateEnum::UiDrawerState
               if(empty($m['panel'])) {
                 print $this->Html->link(
                   $linkContent,
-                  ['plugin'       => null,
+                  ['plugin'       => $m['plugin'] ?? null,
                    'controller'   => $m['controller'],
                    'action'       => $m['action'],
                    '?'            => [
