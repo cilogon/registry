@@ -1,0 +1,19 @@
+# CILogon plugins baked into every Registry image built from this branch.
+#
+# One plugin per line, four fields separated by spaces:
+#
+#   <directory name> <GitHub owner/repo> <full 40-character commit SHA> <runtime parts>
+#
+# The directory name is the plugin's name under local/plugins. The runtime
+# parts are the comma-separated top-level entries of the plugin that Registry
+# loads at runtime; only these are copied into the image, so tests, docs and
+# other development files never ship. The image build fails if a listed part
+# is missing at the pinned commit.
+#
+# To move a plugin forward, change its SHA and, if the plugin's top level
+# changed at the new commit, its runtime parts. Before approving such a change,
+# build the image and run container/registry/check-plugins.sh against it: the
+# check also confirms each SHA is on the plugin's registry-5 branch, so a commit
+# that exists only in a fork cannot be pinned.
+Oa4mpClient cilogon/Oa4mpClient 9ae9cc53be0a4f8192f569bc2ce862712461d7cf src,templates,config,resources,webroot,cfg_contract.json
+DynamoProvisioner cilogon/DynamoProvisioner 71a32834878c4032c7f4dae47e49effaa709f5ef src,templates,config,resources,webroot,vendor
