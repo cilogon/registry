@@ -13,9 +13,13 @@
 set -euo pipefail
 
 ###########################################################################
-# Echo errors to stderr and exit.
+# Echo errors to stderr and exit with status 1.
+# Globals:
+#   None
 # Arguments:
 #   Message, a string.
+# Outputs:
+#   Writes the message to stderr.
 ###########################################################################
 function die() {
     echo "fetch-plugins: $*" >&2
@@ -45,8 +49,6 @@ while IFS= read -r line || [[ -n "${line}" ]]; do
     [[ "${sha}" =~ ^[0-9a-f]{40}$ ]] || die "line ${line_no}: '${sha}' is not a full 40-character commit SHA"
     [[ ! -e "${output_dir}/${name}" ]] || die "line ${line_no}: ${name} is pinned twice"
 
-    # Download to a file rather than piping into tar, so a failed download
-    # fails the build.
     tarball="${work}/${name}.tar.gz"
     curl -fsSL --retry 3 -o "${tarball}" "https://codeload.github.com/${repo}/tar.gz/${sha}" \
         || die "cannot download ${repo} at ${sha}"
@@ -56,9 +58,10 @@ while IFS= read -r line || [[ -n "${line}" ]]; do
     tar -xzf "${tarball}" -C "${unpacked}"
 
     # GitHub names the single top-level directory after the commit it holds.
-    top="${unpacked}/${repo##*/}-${sha}"
+    top_name="${repo##*/}-${sha}"
+    top="${unpacked}/${top_name}"
     if [[ "$(ls -A "${unpacked}" | wc -l)" -ne 1 || ! -d "${top}" ]]; then
-        die "${repo} at ${sha} did not unpack to a single ${repo##*/}-${sha} directory"
+        die "${repo} at ${sha} did not unpack to a single ${top_name} directory"
     fi
 
     mkdir -p "${output_dir}/${name}"
@@ -76,5 +79,4 @@ done < "${pin_file}"
 
 [[ ${fetched} -gt 0 ]] || die "${pin_file} pins no plugins"
 
-# Readable by the web server, writable by no one but root.
 chmod -R u=rwX,go=rX "${output_dir}"
