@@ -17,6 +17,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 ARG PHP_IMAGE_VERSION=8.5.13
+
+# Fetch the CILogon plugins pinned in container/registry/plugins.pin,
+# keeping only the parts each plugin needs at runtime.
+FROM php:${PHP_IMAGE_VERSION}-apache-bookworm AS cilogon-plugins
+COPY container/registry/plugins.pin container/registry/base/fetch-plugins.sh /tmp/cilogon-plugins/
+RUN bash /tmp/cilogon-plugins/fetch-plugins.sh /tmp/cilogon-plugins/plugins.pin /cilogon-plugins
+
 FROM php:${PHP_IMAGE_VERSION}-apache-bookworm
 
 # Official PHP image with Apache HTTPD includes
@@ -87,6 +94,11 @@ WORKDIR $COMANAGE_REGISTRY_DIR
 COPY app ${COMANAGE_REGISTRY_DIR}/app/
 COPY LICENSE ${COMANAGE_REGISTRY_DIR}/
 COPY NOTICE ${COMANAGE_REGISTRY_DIR}/
+
+# CILogon plugins as Local plugins, owned by root and read-only for the web
+# server, plus the pin file that records which commits they came from.
+COPY --from=cilogon-plugins /cilogon-plugins/ ${COMANAGE_REGISTRY_DIR}/local/plugins/
+COPY container/registry/plugins.pin ${COMANAGE_REGISTRY_DIR}/plugins.pin
 
 RUN mkdir -p ${COMANAGE_REGISTRY_DIR}/local/tmp/sessions \
     && mkdir -p ${COMANAGE_REGISTRY_DIR}/local/tmp/cache/persistent \
