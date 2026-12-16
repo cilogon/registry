@@ -21,6 +21,7 @@ ARG PHP_IMAGE_VERSION=8.5.13
 # Fetch the CILogon plugins pinned in container/registry/plugins.pin,
 # keeping only the parts each plugin needs at runtime.
 FROM php:${PHP_IMAGE_VERSION}-apache-bookworm AS cilogon-plugins
+RUN apt-get update && apt-get install -y --no-install-recommends git
 COPY container/registry/plugins.pin container/registry/base/fetch-plugins.sh /tmp/cilogon-plugins/
 RUN bash /tmp/cilogon-plugins/fetch-plugins.sh /tmp/cilogon-plugins/plugins.pin /cilogon-plugins
 

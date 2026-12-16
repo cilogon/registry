@@ -4,13 +4,19 @@
 # only the runtime parts listed for each plugin. Run during the image build;
 # see container/registry/plugins.pin for the pin file format.
 #
-# Each plugin is downloaded from GitHub as the tarball of its pinned commit,
-# without credentials. The build fails if a line is malformed, a download
-# fails, the tarball is not the pinned commit, or a listed part is missing.
+# Each plugin's source branch is cloned from GitHub without credentials, and
+# the listed parts are exported from the pinned commit. The build fails if a
+# line is malformed, the clone fails, the commit is not on the source branch,
+# or a listed part is missing at that commit.
 #
 # Usage: fetch-plugins.sh PIN_FILE OUTPUT_DIR
 
 set -euo pipefail
+
+# Every pinned commit must be on this branch of its repository. GitHub serves
+# commits that exist only in a fork through the parent repository's URL, so
+# a commit is trusted only when it is reachable from this branch.
+source_branch="registry-5"
 
 ###########################################################################
 # Echo errors to stderr and exit with status 1.
@@ -49,29 +55,24 @@ while IFS= read -r line || [[ -n "${line}" ]]; do
     [[ "${sha}" =~ ^[0-9a-f]{40}$ ]] || die "line ${line_no}: '${sha}' is not a full 40-character commit SHA"
     [[ ! -e "${output_dir}/${name}" ]] || die "line ${line_no}: ${name} is pinned twice"
 
-    tarball="${work}/${name}.tar.gz"
-    curl -fsSL --retry 3 -o "${tarball}" "https://codeload.github.com/${repo}/tar.gz/${sha}" \
-        || die "cannot download ${repo} at ${sha}"
+    clone="${work}/${name}.git"
+    git clone --quiet --bare --single-branch --branch "${source_branch}" --filter=blob:none \
+        "https://github.com/${repo}.git" "${clone}" \
+        || die "cannot clone ${repo} branch ${source_branch}"
+    git -C "${clone}" merge-base --is-ancestor "${sha}" "refs/heads/${source_branch}" 2> /dev/null \
+        || die "${name}: commit ${sha} is not on ${repo} branch ${source_branch}"
 
-    unpacked="${work}/${name}"
-    mkdir -p "${unpacked}"
-    tar -xzf "${tarball}" -C "${unpacked}"
-
-    # GitHub names the single top-level directory after the commit it holds.
-    top_name="${repo##*/}-${sha}"
-    top="${unpacked}/${top_name}"
-    if [[ "$(ls -A "${unpacked}" | wc -l)" -ne 1 || ! -d "${top}" ]]; then
-        die "${repo} at ${sha} did not unpack to a single ${top_name} directory"
-    fi
-
-    mkdir -p "${output_dir}/${name}"
     IFS=',' read -r -a part_list <<< "${parts}"
     for part in "${part_list[@]}"; do
         [[ "${part}" =~ ^[A-Za-z0-9._-]+$ && "${part}" != "." && "${part}" != ".." ]] \
             || die "${name}: bad runtime part '${part}'"
-        [[ -e "${top}/${part}" ]] || die "${name}: runtime part '${part}' does not exist at ${sha}"
-        cp -a "${top}/${part}" "${output_dir}/${name}/"
+        git -C "${clone}" cat-file -e "${sha}:${part}" 2> /dev/null \
+            || die "${name}: runtime part '${part}' does not exist at ${sha}"
     done
+
+    mkdir -p "${output_dir}/${name}"
+    git -C "${clone}" archive --format=tar "${sha}" -- "${part_list[@]}" \
+        | tar -x -C "${output_dir}/${name}"
 
     echo "fetch-plugins: ${name} ${repo}@${sha:0:12} (${parts})"
     fetched=$((fetched + 1))

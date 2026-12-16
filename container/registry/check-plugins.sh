@@ -19,15 +19,12 @@
 #   IMAGE     image to check, for example comanage-registry-base:<label>-1
 #   PIN_FILE  pin file to check against (default: the one next to this script)
 #
-# Environment:
-#   PLUGIN_SOURCE_BRANCH  branch every pinned commit must be on (default: registry-5)
-#
 # Exits 0 and prints one summary line when the image matches.
 
 set -euo pipefail
 
 registry_dir="/srv/comanage-registry"
-source_branch="${PLUGIN_SOURCE_BRANCH:-registry-5}"
+source_branch="registry-5"
 
 # Files each plugin needs at runtime, beyond config/plugin.json, which every
 # Registry plugin needs.
@@ -123,6 +120,12 @@ done < "${pin_file}"
 
 [[ ${#names[@]} -gt 0 ]] || die "${pin_file} pins no plugins"
 
+# Both plugins must be pinned; a pin file that drops one would otherwise
+# produce an image that matches its own pin.
+for required in "${!required_files[@]}"; do
+    [[ " ${names[*]} " == *" ${required} "* ]] || fail "${required} is not pinned in ${pin_file}"
+done
+
 # Copy the plugins and the pin file out of the image without starting it.
 container="$(docker create "${image}")"
 if ! docker cp "${container}:${registry_dir}/local/plugins/." "${work}/actual/" 2> /dev/null; then
@@ -135,7 +138,11 @@ elif ! cmp -s "${pin_file}" "${work}/image.pin"; then
 fi
 
 # Compare the trees both ways: nothing missing, nothing extra, nothing changed.
-if ! diff -r --no-dereference "${work}/expected" "${work}/actual" > "${work}/diff.txt"; then
+diff_status=0
+diff -r --no-dereference "${work}/expected" "${work}/actual" > "${work}/diff.txt" 2>&1 || diff_status=$?
+if [[ ${diff_status} -gt 1 ]]; then
+    fail "could not compare the plugin trees: $(head -1 "${work}/diff.txt")"
+elif [[ ${diff_status} -eq 1 ]]; then
     while IFS= read -r difference; do
         fail "${difference}"
     done < <(sed -e "s|${work}/expected|pinned|g" -e "s|${work}/actual|image|g" "${work}/diff.txt" | head -50)
@@ -148,11 +155,18 @@ for name in "${names[@]}"; do
 done
 
 # Plugin files are owned by root and writable by nobody else.
-if [[ -d "${work}/actual" ]] && [[ -n "$(ls -A "${work}/actual")" ]]; then
-    while read -r mode owner _ _ _ path; do
-        [[ "${owner}" == "0/0" ]] || fail "${path} is owned by ${owner}, not root"
-        [[ "${mode:5:1}" != "w" && "${mode:8:1}" != "w" ]] || fail "${path} is writable by group or others (${mode})"
-    done < <(docker cp "${container}:${registry_dir}/local/plugins" - | tar -tv --numeric-owner)
+if [[ -n "$(ls -A "${work}/actual")" ]]; then
+    if docker cp "${container}:${registry_dir}/local/plugins" - > "${work}/plugins.tar" \
+        && tar -tv --numeric-owner -f "${work}/plugins.tar" > "${work}/listing.txt"; then
+        while read -r mode owner _ _ _ path; do
+            [[ "${owner}" == "0/0" ]] || fail "${path} is owned by ${owner}, not root"
+            # A symbolic link's own mode is always rwxrwxrwx; its target is checked.
+            [[ "${mode:0:1}" == "l" || ( "${mode:5:1}" != "w" && "${mode:8:1}" != "w" ) ]] \
+                || fail "${path} is writable by group or others (${mode})"
+        done < "${work}/listing.txt"
+    else
+        fail "could not list the image's plugin files to check their ownership"
+    fi
 fi
 
 if [[ ${failures} -gt 0 ]]; then
